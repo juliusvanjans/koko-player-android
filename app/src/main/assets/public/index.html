@@ -1,0 +1,737 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#06283d">
+  <title>Koko Player â€” Smart Media Player</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- HLS.js for cross-browser HTTP Live Streaming -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body class="theme-dark">
+
+  <!-- ==================== 0. LICENSE ACTIVATION GATE ==================== -->
+  <div id="view-license" class="view-screen active">
+    <div class="login-container">
+      <div class="login-card focus-container">
+        <div class="brand-header">
+          <div class="brand-icon" style="padding:0; overflow:hidden; background:#0b0e14; border:1px solid rgba(110,231,183,0.35);">
+            <img src="logo.png" alt="Koko Player" style="width:100%; height:100%; object-fit:cover; display:block;">
+          </div>
+          <h1 id="license-app-title">Koko Player</h1>
+          <p class="brand-tagline">License Key Activation Required</p>
+        </div>
+
+        <div class="device-id-card">
+          <div class="device-id-row">
+            <span>MAC Address:</span>
+            <div class="copy-code-wrap">
+              <code id="lic-mac-address" class="code-mac">--:--:--:--:--:--</code>
+              <button type="button" class="btn-copy-mini" onclick="copyTextById('lic-mac-address', this)">Copy</button>
+            </div>
+          </div>
+          <div class="device-id-row">
+            <span>Device Key:</span>
+            <div class="copy-code-wrap">
+              <code id="lic-device-key" class="code-dkey">------</code>
+              <button type="button" class="btn-copy-mini" onclick="copyTextById('lic-device-key', this)">Copy</button>
+            </div>
+          </div>
+          <div class="device-id-row">
+            <span>Device:</span>
+            <span class="device-sub-val"><strong id="lic-device-name">Detecting...</strong> (<span id="lic-device-id">--</span>)</span>
+          </div>
+          <button type="button" id="btn-check-mac" class="btn btn-secondary btn-check-mac tv-focusable" onclick="checkMacActivationNow()">
+            â†» Check Remote MAC Activation
+          </button>
+        </div>
+
+        <form id="form-license" onsubmit="event.preventDefault(); handleLicenseActivate();">
+          <div class="input-group">
+            <label for="input-license-key">License Key</label>
+            <input type="text" id="input-license-key" class="tv-focusable" placeholder="KOKO-XXXX-XXXX-XXXX" autocomplete="off" required tabindex="1" style="text-transform:uppercase; letter-spacing:1px; font-family:Consolas,monospace;">
+          </div>
+
+          <div id="license-status-box" class="alert-status" style="display:none;">
+            <div class="loader-ring"></div>
+            <span id="license-status-text">Verifying license seat...</span>
+          </div>
+
+          <div id="license-error" class="alert-error" style="display:none;"></div>
+
+          <button type="submit" id="btn-license-submit" class="btn btn-primary tv-focusable" tabindex="2">
+            <span class="btn-text">Activate Device Seat</span>
+          </button>
+        </form>
+
+        <div class="trial-divider"><span>OR</span></div>
+
+        <button type="button" id="btn-start-trial" class="btn btn-trial tv-focusable" onclick="handleStartFreeTrial()" tabindex="3">
+          <span>ðŸŽ Start 7-Day Free Trial</span>
+        </button>
+
+        <div class="login-footer">
+          <p id="license-support-text">7-day full access trial (1 per device) â€¢ No credit card required</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. PLAYLIST LOGIN SCREEN (IBO STYLE) ==================== -->
+  <div id="view-login" class="view-screen">
+    <div class="login-container">
+      <div class="login-card login-card-wide focus-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; padding:8px 12px; border-radius:12px; background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.22); flex-wrap:wrap;">
+          <span id="login-device-strip" style="font-size:12px; color:#a7f3d0; font-family:Consolas,monospace;">MAC: -- â€¢ Key: ------</span>
+          <button type="button" class="btn-copy-mini tv-focusable" onclick="showAccountModal()" style="padding:5px 10px; font-size:12px;">âš™ï¸ Account &amp; Settings</button>
+        </div>
+        <div class="brand-header">
+          <div class="brand-icon" style="padding:0; overflow:hidden; background:#0b0e14; border:1px solid rgba(110,231,183,0.35);">
+            <img src="logo.png" alt="Koko Player" style="width:100%; height:100%; object-fit:cover; display:block;">
+          </div>
+          <h1 id="login-app-title">Koko Player</h1>
+          <p id="login-app-tagline" class="brand-tagline">Modern Media Player for Your Playlists</p>
+        </div>
+
+        <!-- Remotely Synced / Saved Playlists (IBO Portal) -->
+        <div id="remote-playlists-box" class="remote-playlists-box" style="display:none;">
+          <div class="remote-pl-header">
+            <span>Your Synced Playlists</span>
+            <button type="button" class="btn-copy-mini" onclick="loadRemotePlaylists()">â†» Sync</button>
+          </div>
+          <div id="remote-playlists-list" class="remote-playlists-list"></div>
+        </div>
+
+        <!-- Login Mode Switcher: Xtream Codes vs M3U / M3U Plus -->
+        <div class="login-mode-tabs" role="tablist">
+          <button type="button" id="tab-login-xtream" class="login-mode-tab active tv-focusable" onclick="setLoginMode('xtream')">
+            ðŸ“¡ Xtream Codes
+          </button>
+          <button type="button" id="tab-login-m3u" class="login-mode-tab tv-focusable" onclick="setLoginMode('m3u')">
+            ðŸ“„ M3U Playlist URL
+          </button>
+        </div>
+
+        <form id="form-login" onsubmit="event.preventDefault(); handleLogin();" novalidate>
+          <div class="input-group">
+            <label for="input-playlist-name">Playlist Name (Optional)</label>
+            <input type="text" id="input-playlist-name" class="tv-focusable" placeholder="e.g. Living Room Playlist" tabindex="1">
+          </div>
+
+          <!-- Xtream Codes Fields -->
+          <div id="login-fields-xtream">
+            <div class="input-group">
+              <label for="input-server-url">Playlist Server URL (Xtream Codes) *</label>
+              <input type="url" id="input-server-url" class="tv-focusable" placeholder="http://your-provider-url.com:8080" autocomplete="off" tabindex="2">
+            </div>
+
+            <div class="input-row-2">
+              <div class="input-group">
+                <label for="input-username">Username *</label>
+                <input type="text" id="input-username" class="tv-focusable" placeholder="Enter username" autocomplete="username" tabindex="3">
+              </div>
+
+              <div class="input-group">
+                <label for="input-password">Password *</label>
+                <input type="password" id="input-password" class="tv-focusable" placeholder="Enter password" autocomplete="current-password" tabindex="4">
+              </div>
+            </div>
+          </div>
+
+          <!-- M3U / M3U Plus Fields -->
+          <div id="login-fields-m3u" style="display:none;">
+            <div class="input-group">
+              <label for="input-m3u-url">M3U / M3U Plus Playlist URL *</label>
+              <input type="url" id="input-m3u-url" class="tv-focusable" placeholder="http://provider.com/get.php?username=...&type=m3u_plus" autocomplete="off" tabindex="2">
+            </div>
+
+            <div class="m3u-file-row">
+              <label class="m3u-file-btn tv-focusable" for="input-m3u-file">
+                ðŸ“‚ Or Load Local .m3u / .m3u8 File
+              </label>
+              <input type="file" id="input-m3u-file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain" style="display:none;" onchange="handleM3uFileSelect(this)">
+              <span id="m3u-file-label" class="m3u-file-label">No local file selected</span>
+            </div>
+          </div>
+
+          <div class="options-row">
+            <label class="checkbox-container">
+              <input type="checkbox" id="check-remember" checked>
+              <span class="checkmark"></span>
+              Remember My Playlist on This Device
+            </label>
+          </div>
+
+          <div id="login-status-box" class="alert-status" style="display:none;">
+            <div class="loader-ring"></div>
+            <span id="login-status-text">Connecting to your playlist...</span>
+          </div>
+
+          <div id="login-error" class="alert-error" style="display:none;"></div>
+
+          <button type="submit" id="btn-login-submit" class="btn btn-primary tv-focusable" tabindex="5">
+            <span class="btn-text">Load Playlist & Watch</span>
+          </button>
+        </form>
+
+        <div class="login-footer">
+          <p id="login-support-text">Koko Player is a media player only and does not provide or include any channels, streams, or playlists.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN DASHBOARD ==================== -->
+  <div id="view-dashboard" class="view-screen">
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-mini" style="padding:0; overflow:hidden; background:#0b0e14; border:1px solid rgba(110,231,183,0.35);">
+          <img src="logo.png" alt="Koko Player" style="width:100%; height:100%; object-fit:cover; display:block;">
+        </div>
+        <span class="header-app-title" id="dash-app-title">Koko Player</span>
+        <span class="server-node-tag" id="dash-server-tag">Connected Node</span>
+        <button type="button" class="trial-header-pill tv-focusable" id="dash-trial-pill" style="display:none;" onclick="openUpgradeFromTrial()" title="Click to upgrade to a full license key">ðŸŽ Free Trial</button>
+      </div>
+
+      <div class="header-center">
+        <div class="system-clock" id="dashboard-clock">00:00:00</div>
+      </div>
+
+      <div class="header-right">
+        <button class="btn btn-icon tv-focusable" title="Account &amp; Settings (MAC, Device Key, Seats)" onclick="showAccountModal()" tabindex="9" style="font-size:16px;">âš™ï¸</button>
+        <div class="user-badge tv-focusable" id="btn-account-modal" tabindex="10" onclick="showAccountModal()">
+          <span class="user-name" id="dash-username">Client</span>
+          <span class="badge-status active" id="dash-status">ACTIVE</span>
+        </div>
+        <button class="btn btn-icon tv-focusable" title="Logout" onclick="handleLogout()" tabindex="11">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Section Hub Cards -->
+    <main class="dashboard-body">
+      <!-- Luminous Cinema Banner (auto-hides during Global Search) -->
+      <div class="dash-botanical-hero">
+        <div class="dbh-copy">
+          <span class="dbh-pill">ðŸŽ¬ CINEMA EDITION</span>
+          <h2>Sit Back, Relax &amp; Enjoy the Show</h2>
+          <p>Instant global search across your channels, movies &amp; series with built-in multi-language subtitles.</p>
+        </div>
+      </div>
+
+      <!-- Global Search Across All Live TV, Movies & Series -->
+      <div class="global-search-bar">
+        <div class="search-box global-search-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="input-global-search" class="tv-focusable" placeholder="Search ALL Live TV channels, Movies, and Series..." oninput="handleGlobalSearchInput()" tabindex="11">
+          <button type="button" id="btn-clear-global-search" class="search-clear-btn" style="display:none;" onclick="clearGlobalSearch()" title="Clear search">âœ•</button>
+        </div>
+      </div>
+
+      <!-- Global Search Results Panel (shown while searching on Dashboard) -->
+      <div id="global-search-panel" class="global-search-panel" style="display:none;">
+        <div class="global-search-tabs">
+          <button type="button" class="scope-btn tv-focusable active" id="gtab-all" onclick="setGlobalSearchTab('all')">All Results</button>
+          <button type="button" class="scope-btn tv-focusable" id="gtab-live" onclick="setGlobalSearchTab('live')">Live TV (<span id="gcount-live">0</span>)</button>
+          <button type="button" class="scope-btn tv-focusable" id="gtab-movie" onclick="setGlobalSearchTab('movie')">Movies (<span id="gcount-movie">0</span>)</button>
+          <button type="button" class="scope-btn tv-focusable" id="gtab-series" onclick="setGlobalSearchTab('series')">Series (<span id="gcount-series">0</span>)</button>
+        </div>
+        <div id="global-search-results" class="global-search-results"></div>
+      </div>
+
+      <div class="portal-grid" id="dashboard-portal-grid">
+        <!-- Live TV Card -->
+        <div class="portal-card tv-focusable" id="card-live" onclick="openSection('live')" tabindex="12">
+          <div class="card-icon live-pulse">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 7l-7 5 7 5V7z"></path>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+          </div>
+          <div class="card-content">
+            <h2>LIVE TV</h2>
+            <p>Sports, News, Entertainment & Global Channels</p>
+            <span class="card-count" id="count-live-channels">Loading channels...</span>
+          </div>
+          <div class="card-arrow">âž”</div>
+        </div>
+
+        <!-- Movies (VOD) Card -->
+        <div class="portal-card tv-focusable" id="card-movies" onclick="openSection('movies')" tabindex="13">
+          <div class="card-icon vod-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+              <line x1="7" y1="2" x2="7" y2="22"></line>
+              <line x1="17" y1="2" x2="17" y2="22"></line>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <line x1="2" y1="7" x2="7" y2="7"></line>
+              <line x1="2" y1="17" x2="7" y2="17"></line>
+              <line x1="17" y1="17" x2="22" y2="17"></line>
+              <line x1="17" y1="7" x2="22" y2="7"></line>
+            </svg>
+          </div>
+          <div class="card-content">
+            <h2>MOVIES</h2>
+            <p>Cinema Releases, 4K & Classic Films</p>
+            <span class="card-count" id="count-vod-movies">Loading movies...</span>
+          </div>
+          <div class="card-arrow">âž”</div>
+        </div>
+
+        <!-- Series (TV Shows) Card -->
+        <div class="portal-card tv-focusable" id="card-series" onclick="openSection('series')" tabindex="14">
+          <div class="card-icon series-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </div>
+          <div class="card-content">
+            <h2>SERIES</h2>
+            <p>Binge Full Seasons & Daily Episodes</p>
+            <span class="card-count" id="count-series">Loading series...</span>
+          </div>
+          <div class="card-arrow">âž”</div>
+        </div>
+
+        <!-- Favorites Card -->
+        <div class="portal-card tv-focusable" id="card-favorites" onclick="openSection('favorites')" tabindex="15">
+          <div class="card-icon fav-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+          <div class="card-content">
+            <h2>FAVORITES</h2>
+            <p>Your Bookmarked Channels & Streams</p>
+            <span class="card-count" id="count-favorites">0 Bookmarked</span>
+          </div>
+          <div class="card-arrow">âž”</div>
+        </div>
+      </div>
+
+      <!-- Quick Info Footer Bar -->
+      <div class="account-summary-bar">
+        <div class="summary-item">
+          <span class="label">Expiry Date:</span>
+          <span class="value" id="summary-expiry">--</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Active Connections:</span>
+          <span class="value" id="summary-connections">-- / --</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Server Status:</span>
+          <span class="value online" id="summary-server">Connected</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 3. LIVE TV VIEW ==================== -->
+  <div id="view-live" class="view-screen">
+    <div class="section-layout">
+      <!-- Sidebar Categories -->
+      <aside class="panel-categories">
+        <div class="panel-header">
+          <button class="btn btn-back tv-focusable" onclick="returnToDashboard()" tabindex="20">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Home</span>
+          </button>
+          <h3>Categories</h3>
+        </div>
+        <div class="category-list" id="live-category-list">
+          <!-- Populated dynamically -->
+        </div>
+      </aside>
+
+      <!-- Middle: Channel List -->
+      <section class="panel-channels">
+        <div class="channels-header">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="input-channel-search" class="tv-focusable" placeholder="Search ALL TV channels..." oninput="filterChannels()">
+            <button type="button" id="btn-clear-live-search" class="search-clear-btn" style="display:none;" onclick="clearLiveSearch()" title="Clear">âœ•</button>
+          </div>
+          <div class="search-scope-row">
+            <div class="search-scope-toggle">
+              <button type="button" id="scope-live-all" class="scope-btn active" onclick="setLiveSearchScope('all')">All Channels</button>
+              <button type="button" id="scope-live-cat" class="scope-btn" onclick="setLiveSearchScope('category')">This Category</button>
+            </div>
+            <span id="live-search-meta" class="search-meta-label"></span>
+          </div>
+        </div>
+        <div class="channel-stream-list" id="live-channel-list">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- Right: Embedded Live Preview Player & Info -->
+      <section class="panel-player-preview">
+        <div class="player-wrapper" id="live-player-box">
+          <video id="video-element-live" playsinline controls></video>
+          <div id="live-subtitle-status" class="subtitle-status-pill" style="display:none;"></div>
+          <div id="live-subtitle-overlay" class="subtitle-overlay" style="display:none;">
+            <span id="live-subtitle-text" class="subtitle-text size-md"></span>
+          </div>
+          <div class="player-placeholder" id="live-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon>
+            </svg>
+            <p>Select a channel to play</p>
+          </div>
+        </div>
+
+        <div class="channel-detail-card" id="live-channel-details">
+          <div class="channel-logo-container">
+            <img id="current-channel-logo" src="" alt="" style="display:none;">
+          </div>
+          <div class="channel-info-text">
+            <h3 id="current-channel-name">No channel playing</h3>
+            <p id="current-channel-epg">Stream Ready</p>
+            <div id="live-epg-catchup-bar" class="epg-catchup-strip" style="display:none;"></div>
+          </div>
+          <div class="channel-actions">
+            <button class="btn btn-secondary tv-focusable" id="btn-live-epg" onclick="openEpgModal()">
+              ðŸ“… EPG & Catchup
+            </button>
+            <button class="btn btn-secondary tv-focusable" onclick="openLiveInVlc()" title="Open channel in VLC Player">
+              ðŸŽ¬ VLC
+            </button>
+            <button class="btn btn-secondary tv-focusable" id="btn-live-subtitles" onclick="openSubtitleModal('live')">
+              CC Subtitles
+            </button>
+            <button class="btn btn-secondary tv-focusable" id="btn-toggle-fav" onclick="toggleCurrentFavorite()">
+              â˜… Favorite
+            </button>
+            <button class="btn btn-primary tv-focusable" id="btn-fullscreen-live" onclick="toggleFullScreenPlayer('live-player-box')">
+              â›¶ Fullscreen
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== 4. MOVIES (VOD) VIEW ==================== -->
+  <div id="view-movies" class="view-screen">
+    <div class="catalog-layout">
+      <header class="catalog-header">
+        <button class="btn btn-back tv-focusable" onclick="returnToDashboard()" tabindex="40">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Home</span>
+        </button>
+        <h2>Movies (VOD)</h2>
+        <div class="catalog-search-controls">
+          <div class="search-scope-toggle">
+            <button type="button" id="scope-vod-all" class="scope-btn active" onclick="setVodSearchScope('all')">All Movies</button>
+            <button type="button" id="scope-vod-cat" class="scope-btn" onclick="setVodSearchScope('category')">This Category</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="input-vod-search" class="tv-focusable" placeholder="Search ALL movies by name..." oninput="filterVodMovies()">
+            <button type="button" id="btn-clear-vod-search" class="search-clear-btn" style="display:none;" onclick="clearVodSearch()" title="Clear">âœ•</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="catalog-main">
+        <aside class="catalog-sidebar" id="vod-category-list"></aside>
+        <section class="catalog-grid" id="vod-movie-grid"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. SERIES VIEW ==================== -->
+  <div id="view-series" class="view-screen">
+    <div class="catalog-layout">
+      <header class="catalog-header">
+        <button class="btn btn-back tv-focusable" onclick="returnToDashboard()" tabindex="60">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Home</span>
+        </button>
+        <h2>Series & TV Shows</h2>
+        <div class="catalog-search-controls">
+          <div class="search-scope-toggle">
+            <button type="button" id="scope-series-all" class="scope-btn active" onclick="setSeriesSearchScope('all')">All Series</button>
+            <button type="button" id="scope-series-cat" class="scope-btn" onclick="setSeriesSearchScope('category')">This Category</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="input-series-search" class="tv-focusable" placeholder="Search ALL series by name..." oninput="filterSeries()">
+            <button type="button" id="btn-clear-series-search" class="search-clear-btn" style="display:none;" onclick="clearSeriesSearch()" title="Clear">âœ•</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="catalog-main">
+        <aside class="catalog-sidebar" id="series-category-list"></aside>
+        <section class="catalog-grid" id="series-grid"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MOVIE DETAIL ==================== -->
+  <div id="modal-movie-detail" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog focus-container">
+      <button class="modal-close tv-focusable" onclick="closeMovieModal()">âœ•</button>
+      <div class="modal-body-split">
+        <div class="modal-poster">
+          <img id="movie-detail-img" src="" alt="Movie Poster">
+        </div>
+        <div class="modal-info">
+          <h2 id="movie-detail-title">Movie Title</h2>
+          <div class="meta-row">
+            <span class="rating-badge" id="movie-detail-rating">â­ 0.0</span>
+            <span class="meta-item" id="movie-detail-year">2026</span>
+          </div>
+          <p class="plot-text" id="movie-detail-plot">Plot summary...</p>
+          <div class="modal-actions">
+            <button class="btn btn-primary btn-large tv-focusable" id="btn-play-movie" onclick="startMoviePlayback()">
+              â–¶ Play Movie
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SERIES DETAIL ==================== -->
+  <div id="modal-series-detail" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog modal-large focus-container">
+      <button class="modal-close tv-focusable" onclick="closeSeriesModal()">âœ•</button>
+      <div class="modal-header-series">
+        <h2 id="series-detail-title">Series Title</h2>
+        <p class="plot-text" id="series-detail-plot">Plot description...</p>
+        <div class="seasons-tab-bar" id="series-seasons-tabs"></div>
+      </div>
+      <div class="episodes-container" id="series-episodes-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FULLSCREEN CINEMA PLAYER ==================== -->
+  <div id="modal-cinema-player" class="player-overlay" style="display:none;">
+    <div class="overlay-topbar">
+      <button class="btn btn-back tv-focusable" onclick="closeCinemaPlayer()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back</span>
+      </button>
+      <h3 id="cinema-title">Now Playing</h3>
+      <div class="cinema-topbar-actions">
+        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(-10)" title="Rewind 10 seconds">âª -10s</button>
+        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(10)" title="Forward 10 seconds">â© +10s</button>
+        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(30)" title="Forward 30 seconds">â© +30s</button>
+        <button class="btn btn-secondary tv-focusable" id="btn-cinema-remux" onclick="toggleCinemaRemuxMode()" title="Switch between Direct Range Proxy and FFmpeg Fast-Seek Remux">âš¡ Fast Remux: Off</button>
+        <button class="btn btn-secondary tv-focusable" onclick="openCinemaInVlc()" title="Launch in VLC Media Player for 4K / HEVC / Dolby">ðŸŽ¬ Open in VLC</button>
+        <button class="btn btn-secondary tv-focusable" id="btn-cinema-subtitles" onclick="openSubtitleModal('cinema')">
+          CC Subtitles
+        </button>
+        <button class="btn btn-secondary tv-focusable" onclick="toggleFullScreenPlayer('cinema-video-box')">
+          â›¶ Fullscreen
+        </button>
+      </div>
+    </div>
+    <div class="cinema-video-box" id="cinema-video-box">
+      <video id="video-cinema" playsinline controls preload="metadata"></video>
+      <div id="cinema-status-pill" class="cinema-status-pill" style="display:none;"></div>
+      <div id="cinema-subtitle-status" class="subtitle-status-pill" style="display:none;"></div>
+      <div id="cinema-subtitle-overlay" class="subtitle-overlay" style="display:none;">
+        <span id="cinema-subtitle-text" class="subtitle-text size-md"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SUBTITLES & AI CAPTIONS ==================== -->
+  <div id="modal-subtitles" class="modal-backdrop" style="display:none; z-index: 300;">
+    <div class="modal-dialog subtitle-modal-dialog focus-container">
+      <button class="modal-close tv-focusable" onclick="closeSubtitleModal()">âœ•</button>
+      <h2>Subtitles & AI Captions</h2>
+      <p class="subtitle-modal-desc" id="subtitle-modal-current">Current: Off</p>
+
+      <div class="subtitle-toolbar-row">
+        <button type="button" class="btn btn-secondary tv-focusable" id="btn-sub-off" onclick="turnOffSubtitles()">
+          âœ• Turn Off
+        </button>
+        <button type="button" class="btn btn-secondary tv-focusable" onclick="triggerLocalSubtitleUpload()">
+          ðŸ“‚ Load .SRT / .VTT
+        </button>
+        <div class="subtitle-size-group">
+          <span>Size:</span>
+          <button type="button" class="scope-btn" id="sub-size-sm" onclick="setSubtitleSize('sm')">S</button>
+          <button type="button" class="scope-btn active" id="sub-size-md" onclick="setSubtitleSize('md')">M</button>
+          <button type="button" class="scope-btn" id="sub-size-lg" onclick="setSubtitleSize('lg')">L</button>
+        </div>
+      </div>
+
+      <!-- Section 1: Embedded Subtitles (Movies & Series) -->
+      <div class="subtitle-section" id="subtitle-embedded-section">
+        <div class="subtitle-section-header">
+          <span>Embedded Subtitles (Inside Video File)</span>
+          <span class="subtitle-badge-count" id="embedded-count-badge">Checking...</span>
+        </div>
+        <div class="subtitle-track-list" id="embedded-track-list">
+          <div class="subtitle-empty-msg">Checking stream for embedded subtitle tracks...</div>
+        </div>
+      </div>
+
+      <!-- Section 2: Local Free AI Subtitles -->
+      <div class="subtitle-section">
+        <div class="subtitle-section-header">
+          <span>âœ¨ Local AI Subtitles (Free Offline Whisper)</span>
+          <span class="subtitle-badge-ai" id="ai-engine-badge">Ready</span>
+        </div>
+        <div class="subtitle-track-list" id="ai-track-list">
+          <div class="subtitle-option tv-focusable" id="ai-opt-auto" onclick="selectAiSubtitles('auto')">
+            <div>
+              <div class="sub-opt-title">âœ¨ AI Auto-Detect (Original Spoken Language)</div>
+              <div class="sub-opt-meta">Automatically detects and captions the spoken language</div>
+            </div>
+            <span class="sub-opt-pill">AUTO</span>
+          </div>
+          <div class="subtitle-option tv-focusable" id="ai-opt-en" onclick="selectAiSubtitles('en')">
+            <div>
+              <div class="sub-opt-title">âœ¨ AI English (Auto-Translate)</div>
+              <div class="sub-opt-meta">Transcribes or translates any language into English</div>
+            </div>
+            <span class="sub-opt-pill">EN</span>
+          </div>
+          <div class="subtitle-option tv-focusable" id="ai-opt-ar" onclick="selectAiSubtitles('ar')">
+            <div>
+              <div class="sub-opt-title">âœ¨ AI Arabic â€” Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© (Auto-Translate)</div>
+              <div class="sub-opt-meta">Native Arabic captions or live translation to Arabic (RTL)</div>
+            </div>
+            <span class="sub-opt-pill">AR</span>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="input-local-subtitle" accept=".srt,.vtt" style="display:none;" onchange="handleLocalSubtitleFile(event)">
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EPG & CATCHUP GUIDE ==================== -->
+  <div id="modal-epg-catchup" class="modal-backdrop" style="display:none; z-index: 280;">
+    <div class="modal-dialog modal-large focus-container">
+      <button class="modal-close tv-focusable" onclick="closeEpgModal()">âœ•</button>
+      <div class="modal-header-series">
+        <h2 id="epg-modal-title">Channel EPG & Catchup</h2>
+        <p class="plot-text" id="epg-modal-subtitle">Loading program schedule & TV archive...</p>
+        <div class="epg-filter-tabs">
+          <button type="button" class="scope-btn active tv-focusable" id="epg-tab-all" onclick="setEpgFilter('all')">All Programs</button>
+          <button type="button" class="scope-btn tv-focusable" id="epg-tab-catchup" onclick="setEpgFilter('catchup')">âª Catchup Available</button>
+          <button type="button" class="scope-btn tv-focusable" id="epg-tab-upcoming" onclick="setEpgFilter('upcoming')">â­ Upcoming</button>
+        </div>
+      </div>
+      <div class="epg-list-container" id="epg-programs-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCOUNT & SUBSCRIPTION ==================== -->
+  <div id="modal-account" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog focus-container">
+      <button class="modal-close tv-focusable" onclick="closeAccountModal()">âœ•</button>
+      <h2>Account &amp; Device Settings</h2>
+      <div class="account-details-grid">
+        <div class="acc-row" id="acc-mac-row">
+          <span class="acc-label">MAC Address:</span>
+          <span class="acc-val" style="display:flex;align-items:center;gap:8px;">
+            <code id="acc-mac-address" class="code-mac">--:--:--:--:--:--</code>
+            <button type="button" class="btn-copy-mini" onclick="copyTextById('acc-mac-address', this)">Copy</button>
+          </span>
+        </div>
+        <div class="acc-row" id="acc-dkey-row">
+          <span class="acc-label">Device Key:</span>
+          <span class="acc-val" style="display:flex;align-items:center;gap:8px;">
+            <code id="acc-device-key" class="code-dkey">------</code>
+            <button type="button" class="btn-copy-mini" onclick="copyTextById('acc-device-key', this)">Copy</button>
+          </span>
+        </div>
+        <div class="acc-row" id="acc-lic-key-row">
+          <span class="acc-label">App License Key:</span>
+          <span class="acc-val text-blue" id="acc-lic-key">--</span>
+        </div>
+        <div class="acc-row" id="acc-lic-seats-row">
+          <span class="acc-label">Seats (Used / Max):</span>
+          <span class="acc-val" id="acc-lic-seats">--</span>
+        </div>
+        <div class="acc-row" id="acc-lic-device-row">
+          <span class="acc-label">This Device:</span>
+          <span class="acc-val" id="acc-lic-device">--</span>
+        </div>
+        <div class="acc-row">
+          <span class="acc-label">Playlist Username:</span>
+          <span class="acc-val" id="acc-username">--</span>
+        </div>
+        <div class="acc-row">
+          <span class="acc-label">Active Node:</span>
+          <span class="acc-val text-blue" id="acc-server-name">--</span>
+        </div>
+        <div class="acc-row">
+          <span class="acc-label">Playlist Status:</span>
+          <span class="acc-val text-green" id="acc-status">--</span>
+        </div>
+        <div class="acc-row">
+          <span class="acc-label">Playlist Expiration:</span>
+          <span class="acc-val" id="acc-expiry">--</span>
+        </div>
+        <div class="acc-row">
+          <span class="acc-label">Max Connections:</span>
+          <span class="acc-val" id="acc-max-cons">--</span>
+        </div>
+        <div class="acc-row">
+          <span class="acc-label">Active Connections:</span>
+          <span class="acc-val" id="acc-active-cons">--</span>
+        </div>
+      </div>
+      <div class="modal-actions" style="margin-top:20px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary tv-focusable" id="btn-refresh-account-lic" onclick="refreshAccountModalLicense()">â†» Refresh Seats</button>
+          <button class="btn btn-trial-sm tv-focusable" id="btn-upgrade-trial" style="display:none;" onclick="openUpgradeFromTrial()">ðŸ”‘ Upgrade to Full Key</button>
+          <button class="btn btn-danger-soft tv-focusable" id="btn-deactivate-device" style="display:none;" onclick="handleLicenseDeactivate()">ðŸ”“ Deactivate This Device</button>
+        </div>
+        <button class="btn btn-secondary tv-focusable" onclick="closeAccountModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="tv-remote.js"></script>
+  <script src="android_bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
