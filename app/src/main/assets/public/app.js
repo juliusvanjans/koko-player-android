@@ -148,6 +148,23 @@ async function initLicenseGate() {
   }
 }
 
+function renderQrToElement(containerId, url) {
+  const el = document.getElementById(containerId);
+  if (!el || typeof window.qrcode !== "function") return;
+  try {
+    const qr = window.qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 1 });
+    const svg = el.querySelector("svg");
+    if (svg) {
+      svg.style.width = "100%";
+      svg.style.height = "100%";
+      svg.style.display = "block";
+    }
+  } catch (e) {}
+}
+
 function populateLicenseDeviceBanner(st) {
   if (!st) return;
   const dn = document.getElementById("lic-device-name");
@@ -162,6 +179,13 @@ function populateLicenseDeviceBanner(st) {
   const loginStrip = document.getElementById("login-device-strip");
   if (loginStrip) {
     loginStrip.textContent = `MAC: ${st.mac_address || "--"} • Key: ${st.device_key || "------"}`;
+  }
+  if (st.mac_address && st.device_key) {
+    const siteBase = (window.APP_CONFIG?.website_url || STATE?.config?.website_url || "https://kokoplayer.me").replace(/\/+$/, "");
+    renderQrToElement(
+      "lic-qr-img",
+      `${siteBase}/activate.html?mac=${encodeURIComponent(st.mac_address)}&dkey=${encodeURIComponent(st.device_key)}`
+    );
   }
   if (lt && STATE.config?.app_title) lt.textContent = STATE.config.app_title;
 }
@@ -3156,6 +3180,14 @@ function showAccountModal() {
     ? `${lic.used_seats || 1} / ${lic.max_seats || 1} Devices`
     : "0 / 1 Devices";
   document.getElementById("acc-lic-device").textContent = `${lic.device_name || "PC"} (${lic.device_id || "--"})`;
+
+  if (lic.mac_address && lic.device_key) {
+    const siteBase = (window.APP_CONFIG?.website_url || STATE?.config?.website_url || "https://kokoplayer.me").replace(/\/+$/, "");
+    renderQrToElement(
+      "acc-qr-img",
+      `${siteBase}/playlists.html?mac=${encodeURIComponent(lic.mac_address)}&dkey=${encodeURIComponent(lic.device_key)}`
+    );
+  }
 
   document.getElementById("modal-account").style.display = "flex";
 }

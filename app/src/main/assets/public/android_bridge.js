@@ -14,7 +14,6 @@
 
   const LICENSE_SERVER = (DEVICE_INFO.license_server_url || "https://koko-license-server.onrender.com").replace(/\/+$/, "");
   const WEBSITE_URL = DEVICE_INFO.website_url || "https://kokoplayer.me";
-  let SESSION_XTREAM = null; // { baseUrl, username, password }
 
   function loadSaved() {
     try { return JSON.parse(window.KokoNative.loadState() || "{}"); } catch (e) { return {}; }
@@ -40,6 +39,36 @@
     let json = null;
     try { json = JSON.parse(parsed.body || "null"); } catch (e) {}
     return { status: parsed.status || 0, body: parsed.body || "", json };
+  }
+
+  function parseM3uText(text) {
+    const channels = [];
+    const lines = String(text || "").split(/\r?\n/);
+    let cur = null;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      if (line.startsWith("#EXTINF:")) {
+        const nameMatch = line.match(/,(.+)$/);
+        const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+        const grpMatch = line.match(/group-title="([^"]*)"/i);
+        cur = {
+          name: nameMatch ? nameMatch[1].trim() : "Channel",
+          stream_icon: logoMatch ? logoMatch[1] : "",
+          category_name: grpMatch ? grpMatch[1] : "General"
+        };
+      } else if (!line.startsWith("#")) {
+        channels.push({
+          stream_id: channels.length + 1,
+          name: (cur && cur.name) || `Channel ${channels.length + 1}`,
+          stream_icon: (cur && cur.stream_icon) || "",
+          category_name: (cur && cur.category_name) || "General",
+          url: line
+        });
+        cur = null;
+      }
+    }
+    return channels;
   }
 
   window.fetch = async function (input, init = {}) {
@@ -71,30 +100,89 @@
       return jsonResp(200, { whisper_ready: false, ffmpeg_ready: false, embedded_tracks: true });
     }
 
+    if (path === "/api/subtitles/tracks") {
+      return jsonResp(200, { tracks: [] });
+    }
+
     if (path === "/api/license/status") {
       const saved = loadSaved();
-      const res = nativeHttp(`${LICENSE_SERVER}/api/v1/validate`, "POST", {
-        license_key: saved.license_key || "",
+      const savedKey = (saved.license_key || "").trim().toUpperCase();
+
+      if (!savedKey) {
+        const res = nativeHttp(`${LICENSE_SERVER}/api/v1/device/check`, "POST", {
+          device_id: DEVICE_INFO.device_id,
+          mac_address: DEVICE_INFO.mac_address,
+          device_key: DEVICE_INFO.device_key,
+          device_name: DEVICE_INFO.device_name,
+          os_info: DEVICE_INFO.os_info,
+          app_version: DEVICE_INFO.app_version || "1.0.3"
+        });
+        const d = res.json || {};
+        if (d.valid && d.license_key) {
+          saveSaved({
+            license_key: d.license_key,
+            customer_name: d.customer_name || "",
+            is_trial: Boolean(d.is_trial),
+            max_seats: d.max_seats || 1,
+            used_seats: d.used_seats || 1
+          });
+          return jsonResp(200, {
+            required: true,
+            valid: true,
+            is_trial: Boolean(d.is_trial),
+            days_remaining: d.days_remaining,
+            license_key: d.license_key,
+            customer_name: d.customer_name || "",
+            max_seats: d.max_seats || 1,
+            used_seats: d.used_seats || 1,
+            license_server_url: LICENSE_SERVER,
+            ...DEVICE_INFO
+          });
+        }
+        return jsonResp(200, {
+          required: true,
+          valid: false,
+          code: d.code || "NO_LICENSE",
+          reason: d.reason || "Share your MAC Address & Device Key with admin, enter a License Key, or start a 7-Day Free Trial.",
+          license_server_url: LICENSE_SERVER,
+          ...DEVICE_INFO
+        });
+      }
+
+      const res = nativeHttp(`${LICENSE_SERVER}/api/v1/heartbeat`, "POST", {
+        license_key: savedKey,
         device_id: DEVICE_INFO.device_id,
         mac_address: DEVICE_INFO.mac_address,
         device_key: DEVICE_INFO.device_key,
         device_name: DEVICE_INFO.device_name,
         os_info: DEVICE_INFO.os_info,
-        app_version: DEVICE_INFO.app_version || "1.0.0"
+        app_version: DEVICE_INFO.app_version || "1.0.3"
       });
       const d = res.json || {};
-      if (d.valid && d.license_key) {
-        saveSaved({ ...saved, license_key: d.license_key, customer_name: d.customer_name || "" });
+      if (res.status === 0) {
+        return jsonResp(200, {
+          required: true,
+          valid: true,
+          license_key: savedKey,
+          is_trial: Boolean(saved.is_trial),
+          max_seats: saved.max_seats || 1,
+          used_seats: saved.used_seats || 1,
+          license_server_url: LICENSE_SERVER,
+          ...DEVICE_INFO
+        });
+      }
+      if (!d.valid && (d.code === "DEVICE_UNLINKED" || d.code === "INVALID_KEY")) {
+        saveSaved({});
       }
       return jsonResp(200, {
         required: true,
         valid: Boolean(d.valid),
         is_trial: Boolean(d.is_trial),
         days_remaining: d.days_remaining,
-        license_key: d.license_key || saved.license_key || "",
+        license_key: d.license_key || savedKey,
         customer_name: d.customer_name || saved.customer_name || "",
-        max_seats: d.max_seats || 1,
-        used_seats: d.used_seats || 0,
+        max_seats: d.max_seats || saved.max_seats || 1,
+        used_seats: d.used_seats || saved.used_seats || 1,
         code: d.code || "",
         reason: d.reason || "",
         license_server_url: LICENSE_SERVER,
@@ -103,17 +191,19 @@
     }
 
     if (path === "/api/license/trial") {
-      const res = nativeHttp(`${LICENSE_SERVER}/api/v1/trial`, "POST", {
+      const res = nativeHttp(`${LICENSE_SERVER}/api/v1/trial/start`, "POST", {
         device_id: DEVICE_INFO.device_id,
         mac_address: DEVICE_INFO.mac_address,
         device_key: DEVICE_INFO.device_key,
         device_name: DEVICE_INFO.device_name,
         os_info: DEVICE_INFO.os_info,
-        app_version: DEVICE_INFO.app_version || "1.0.0",
+        app_version: DEVICE_INFO.app_version || "1.0.3",
         customer_name: reqBody.customer_name || ""
       });
       const d = res.json || {};
-      if (d.valid && d.license_key) saveSaved({ license_key: d.license_key, is_trial: true });
+      if (d.valid && d.license_key) {
+        saveSaved({ license_key: d.license_key, is_trial: true, max_seats: d.max_seats || 1, used_seats: d.used_seats || 1 });
+      }
       return jsonResp(d.valid ? 200 : 403, { ...d, required: true, ...DEVICE_INFO });
     }
 
@@ -125,10 +215,12 @@
         device_key: DEVICE_INFO.device_key,
         device_name: DEVICE_INFO.device_name,
         os_info: DEVICE_INFO.os_info,
-        app_version: DEVICE_INFO.app_version || "1.0.0"
+        app_version: DEVICE_INFO.app_version || "1.0.3"
       });
       const d = res.json || {};
-      if (d.valid && d.license_key) saveSaved({ license_key: d.license_key, is_trial: false });
+      if (d.valid && d.license_key) {
+        saveSaved({ license_key: d.license_key, is_trial: false, max_seats: d.max_seats || 1, used_seats: d.used_seats || 1 });
+      }
       return jsonResp(d.valid ? 200 : 403, { ...d, required: true, ...DEVICE_INFO });
     }
 
@@ -164,10 +256,11 @@
       if (!res.json || !res.json.user_info) {
         return jsonResp(401, { error: "Could not authenticate with that Xtream server." });
       }
-      SESSION_XTREAM = { base, user, pass };
       return jsonResp(200, {
         ok: true,
+        server_id: base,
         server: base,
+        server_url: base,
         server_name: base.replace(/^https?:\/\//, ""),
         username: user,
         password: pass,
@@ -176,29 +269,36 @@
       });
     }
 
-    if (path === "/api/categories" && SESSION_XTREAM) {
-      const kind = u.searchParams.get("type") || "live";
-      const actMap = { live: "get_live_categories", movie: "get_vod_categories", series: "get_series_categories" };
-      const api = `${SESSION_XTREAM.base}/player_api.php?username=${encodeURIComponent(SESSION_XTREAM.user)}&password=${encodeURIComponent(SESSION_XTREAM.pass)}&action=${actMap[kind] || "get_live_categories"}`;
-      const res = nativeHttp(api, "GET");
-      return jsonResp(200, Array.isArray(res.json) ? res.json : []);
+    if (path === "/api/login/m3u" && method === "POST") {
+      const m3uUrl = (reqBody.m3u_url || "").trim();
+      if (!m3uUrl) return jsonResp(400, { error: "Please enter an M3U URL." });
+      const res = nativeHttp(m3uUrl, "GET");
+      if (res.status < 200 || res.status >= 400 || !res.body) {
+        return jsonResp(400, { error: "Could not load M3U playlist." });
+      }
+      const channels = parseM3uText(res.body);
+      return jsonResp(200, {
+        ok: true,
+        mode: "m3u",
+        playlist_name: reqBody.playlist_name || "M3U Playlist",
+        channels
+      });
     }
 
-    if (path === "/api/items" && SESSION_XTREAM) {
-      const kind = u.searchParams.get("type") || "live";
-      const cat = u.searchParams.get("category_id") || "";
-      const actMap = { live: "get_live_streams", movie: "get_vod_streams", series: "get_series" };
-      let api = `${SESSION_XTREAM.base}/player_api.php?username=${encodeURIComponent(SESSION_XTREAM.user)}&password=${encodeURIComponent(SESSION_XTREAM.pass)}&action=${actMap[kind] || "get_live_streams"}`;
-      if (cat && cat !== "all") api += `&category_id=${encodeURIComponent(cat)}`;
-      const res = nativeHttp(api, "GET");
-      return jsonResp(200, Array.isArray(res.json) ? res.json : []);
-    }
+    if (path === "/api/xtream") {
+      const base = (u.searchParams.get("server_id") || "").trim().replace(/\/+$/, "");
+      const user = u.searchParams.get("username") || "";
+      const pass = u.searchParams.get("password") || "";
+      const action = u.searchParams.get("action") || "";
+      if (!base || !action) return jsonResp(400, { error: "Missing server_id or action" });
 
-    if (path === "/api/series_info" && SESSION_XTREAM) {
-      const sid = u.searchParams.get("series_id") || "";
-      const api = `${SESSION_XTREAM.base}/player_api.php?username=${encodeURIComponent(SESSION_XTREAM.user)}&password=${encodeURIComponent(SESSION_XTREAM.pass)}&action=get_series_info&series_id=${encodeURIComponent(sid)}`;
+      let api = `${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=${encodeURIComponent(action)}`;
+      ["category_id", "series_id", "vod_id", "stream_id", "limit"].forEach(k => {
+        const v = u.searchParams.get(k);
+        if (v && v !== "all") api += `&${k}=${encodeURIComponent(v)}`;
+      });
       const res = nativeHttp(api, "GET");
-      return jsonResp(200, res.json || {});
+      return jsonResp(200, res.json !== null ? res.json : []);
     }
 
     return jsonResp(200, { ok: true });

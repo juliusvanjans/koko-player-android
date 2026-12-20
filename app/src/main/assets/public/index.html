@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#06283d">
-  <title>Koko Player â€” Smart Media Player</title>
+  <title>Koko Player  Smart Media Player</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="style.css">
   <!-- HLS.js for cross-browser HTTP Live Streaming -->
@@ -44,8 +44,15 @@
             <span class="device-sub-val"><strong id="lic-device-name">Detecting...</strong> (<span id="lic-device-id">--</span>)</span>
           </div>
           <button type="button" id="btn-check-mac" class="btn btn-secondary btn-check-mac tv-focusable" onclick="checkMacActivationNow()">
-            â†» Check Remote MAC Activation
+            Check Remote MAC Activation
           </button>
+          <div id="lic-qr-box" style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(110,231,183,0.18); display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <div id="lic-qr-img" style="background:#ffffff; padding:6px; border-radius:10px; width:108px; height:108px; display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+            <div style="flex:1; min-width:170px; text-align:left;">
+              <div style="font-size:13px; font-weight:700; color:#e2f8f0;">Scan QR to Activate or Add Playlist</div>
+              <div style="font-size:12px; color:#94b8ad; margin-top:4px; line-height:1.45;">Point your phone camera here to open <strong>kokoplayer.me</strong> with your MAC &amp; Device Key pre-filled.</div>
+            </div>
+          </div>
         </div>
 
         <form id="form-license" onsubmit="event.preventDefault(); handleLicenseActivate();">
@@ -69,11 +76,11 @@
         <div class="trial-divider"><span>OR</span></div>
 
         <button type="button" id="btn-start-trial" class="btn btn-trial tv-focusable" onclick="handleStartFreeTrial()" tabindex="3">
-          <span>ðŸŽ Start 7-Day Free Trial</span>
+          <span>Start 7-Day Free Trial</span>
         </button>
 
         <div class="login-footer">
-          <p id="license-support-text">7-day full access trial (1 per device) â€¢ No credit card required</p>
+          <p id="license-support-text">7-day full access trial (1 per device) &bull; No credit card required</p>
         </div>
       </div>
     </div>
@@ -84,8 +91,8 @@
     <div class="login-container">
       <div class="login-card login-card-wide focus-container">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; padding:8px 12px; border-radius:12px; background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.22); flex-wrap:wrap;">
-          <span id="login-device-strip" style="font-size:12px; color:#a7f3d0; font-family:Consolas,monospace;">MAC: -- â€¢ Key: ------</span>
-          <button type="button" class="btn-copy-mini tv-focusable" onclick="showAccountModal()" style="padding:5px 10px; font-size:12px;">âš™ï¸ Account &amp; Settings</button>
+          <span id="login-device-strip" style="font-size:12px; color:#a7f3d0; font-family:Consolas,monospace;">MAC: -- &bull; Key: ------</span>
+          <button type="button" class="btn-copy-mini tv-focusable" onclick="showAccountModal()" style="padding:5px 10px; font-size:12px;">Account &amp; Settings</button>
         </div>
         <div class="brand-header">
           <div class="brand-icon" style="padding:0; overflow:hidden; background:#0b0e14; border:1px solid rgba(110,231,183,0.35);">
@@ -99,7 +106,7 @@
         <div id="remote-playlists-box" class="remote-playlists-box" style="display:none;">
           <div class="remote-pl-header">
             <span>Your Synced Playlists</span>
-            <button type="button" class="btn-copy-mini" onclick="loadRemotePlaylists()">â†» Sync</button>
+            <button type="button" class="btn-copy-mini" onclick="loadRemotePlaylists()">Sync</button>
           </div>
           <div id="remote-playlists-list" class="remote-playlists-list"></div>
         </div>
@@ -107,10 +114,10 @@
         <!-- Login Mode Switcher: Xtream Codes vs M3U / M3U Plus -->
         <div class="login-mode-tabs" role="tablist">
           <button type="button" id="tab-login-xtream" class="login-mode-tab active tv-focusable" onclick="setLoginMode('xtream')">
-            ðŸ“¡ Xtream Codes
+            Xtream Codes
           </button>
           <button type="button" id="tab-login-m3u" class="login-mode-tab tv-focusable" onclick="setLoginMode('m3u')">
-            ðŸ“„ M3U Playlist URL
+            M3U Playlist URL
           </button>
         </div>
 
@@ -149,7 +156,7 @@
 
             <div class="m3u-file-row">
               <label class="m3u-file-btn tv-focusable" for="input-m3u-file">
-                ðŸ“‚ Or Load Local .m3u / .m3u8 File
+                 Or Load Local .m3u / .m3u8 File
               </label>
               <input type="file" id="input-m3u-file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain" style="display:none;" onchange="handleM3uFileSelect(this)">
               <span id="m3u-file-label" class="m3u-file-label">No local file selected</span>
@@ -193,7 +200,7 @@
         </div>
         <span class="header-app-title" id="dash-app-title">Koko Player</span>
         <span class="server-node-tag" id="dash-server-tag">Connected Node</span>
-        <button type="button" class="trial-header-pill tv-focusable" id="dash-trial-pill" style="display:none;" onclick="openUpgradeFromTrial()" title="Click to upgrade to a full license key">ðŸŽ Free Trial</button>
+        <button type="button" class="trial-header-pill tv-focusable" id="dash-trial-pill" style="display:none;" onclick="openUpgradeFromTrial()" title="Click to upgrade to a full license key">Free Trial</button>
       </div>
 
       <div class="header-center">
@@ -201,7 +208,7 @@
       </div>
 
       <div class="header-right">
-        <button class="btn btn-icon tv-focusable" title="Account &amp; Settings (MAC, Device Key, Seats)" onclick="showAccountModal()" tabindex="9" style="font-size:16px;">âš™ï¸</button>
+        <button class="btn btn-icon tv-focusable" title="Account &amp; Settings (MAC, Device Key, Seats)" onclick="showAccountModal()" tabindex="9" style="font-size:16px;">Settings</button>
         <div class="user-badge tv-focusable" id="btn-account-modal" tabindex="10" onclick="showAccountModal()">
           <span class="user-name" id="dash-username">Client</span>
           <span class="badge-status active" id="dash-status">ACTIVE</span>
@@ -221,7 +228,7 @@
       <!-- Luminous Cinema Banner (auto-hides during Global Search) -->
       <div class="dash-botanical-hero">
         <div class="dbh-copy">
-          <span class="dbh-pill">ðŸŽ¬ CINEMA EDITION</span>
+          <span class="dbh-pill">CINEMA EDITION</span>
           <h2>Sit Back, Relax &amp; Enjoy the Show</h2>
           <p>Instant global search across your channels, movies &amp; series with built-in multi-language subtitles.</p>
         </div>
@@ -235,7 +242,7 @@
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input type="text" id="input-global-search" class="tv-focusable" placeholder="Search ALL Live TV channels, Movies, and Series..." oninput="handleGlobalSearchInput()" tabindex="11">
-          <button type="button" id="btn-clear-global-search" class="search-clear-btn" style="display:none;" onclick="clearGlobalSearch()" title="Clear search">âœ•</button>
+          <button type="button" id="btn-clear-global-search" class="search-clear-btn" style="display:none;" onclick="clearGlobalSearch()" title="Clear search">&times;</button>
         </div>
       </div>
 
@@ -264,7 +271,7 @@
             <p>Sports, News, Entertainment & Global Channels</p>
             <span class="card-count" id="count-live-channels">Loading channels...</span>
           </div>
-          <div class="card-arrow">âž”</div>
+          <div class="card-arrow"></div>
         </div>
 
         <!-- Movies (VOD) Card -->
@@ -286,7 +293,7 @@
             <p>Cinema Releases, 4K & Classic Films</p>
             <span class="card-count" id="count-vod-movies">Loading movies...</span>
           </div>
-          <div class="card-arrow">âž”</div>
+          <div class="card-arrow"></div>
         </div>
 
         <!-- Series (TV Shows) Card -->
@@ -303,7 +310,7 @@
             <p>Binge Full Seasons & Daily Episodes</p>
             <span class="card-count" id="count-series">Loading series...</span>
           </div>
-          <div class="card-arrow">âž”</div>
+          <div class="card-arrow"></div>
         </div>
 
         <!-- Favorites Card -->
@@ -318,7 +325,7 @@
             <p>Your Bookmarked Channels & Streams</p>
             <span class="card-count" id="count-favorites">0 Bookmarked</span>
           </div>
-          <div class="card-arrow">âž”</div>
+          <div class="card-arrow"></div>
         </div>
       </div>
 
@@ -369,7 +376,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input type="text" id="input-channel-search" class="tv-focusable" placeholder="Search ALL TV channels..." oninput="filterChannels()">
-            <button type="button" id="btn-clear-live-search" class="search-clear-btn" style="display:none;" onclick="clearLiveSearch()" title="Clear">âœ•</button>
+            <button type="button" id="btn-clear-live-search" class="search-clear-btn" style="display:none;" onclick="clearLiveSearch()" title="Clear">&times;</button>
           </div>
           <div class="search-scope-row">
             <div class="search-scope-toggle">
@@ -412,19 +419,19 @@
           </div>
           <div class="channel-actions">
             <button class="btn btn-secondary tv-focusable" id="btn-live-epg" onclick="openEpgModal()">
-              ðŸ“… EPG & Catchup
+               EPG & Catchup
             </button>
             <button class="btn btn-secondary tv-focusable" onclick="openLiveInVlc()" title="Open channel in VLC Player">
-              ðŸŽ¬ VLC
+              VLC
             </button>
             <button class="btn btn-secondary tv-focusable" id="btn-live-subtitles" onclick="openSubtitleModal('live')">
               CC Subtitles
             </button>
             <button class="btn btn-secondary tv-focusable" id="btn-toggle-fav" onclick="toggleCurrentFavorite()">
-              â˜… Favorite
+               Favorite
             </button>
             <button class="btn btn-primary tv-focusable" id="btn-fullscreen-live" onclick="toggleFullScreenPlayer('live-player-box')">
-              â›¶ Fullscreen
+               Fullscreen
             </button>
           </div>
         </div>
@@ -455,7 +462,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input type="text" id="input-vod-search" class="tv-focusable" placeholder="Search ALL movies by name..." oninput="filterVodMovies()">
-            <button type="button" id="btn-clear-vod-search" class="search-clear-btn" style="display:none;" onclick="clearVodSearch()" title="Clear">âœ•</button>
+            <button type="button" id="btn-clear-vod-search" class="search-clear-btn" style="display:none;" onclick="clearVodSearch()" title="Clear">&times;</button>
           </div>
         </div>
       </header>
@@ -490,7 +497,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input type="text" id="input-series-search" class="tv-focusable" placeholder="Search ALL series by name..." oninput="filterSeries()">
-            <button type="button" id="btn-clear-series-search" class="search-clear-btn" style="display:none;" onclick="clearSeriesSearch()" title="Clear">âœ•</button>
+            <button type="button" id="btn-clear-series-search" class="search-clear-btn" style="display:none;" onclick="clearSeriesSearch()" title="Clear">&times;</button>
           </div>
         </div>
       </header>
@@ -505,7 +512,7 @@
   <!-- ==================== MODAL: MOVIE DETAIL ==================== -->
   <div id="modal-movie-detail" class="modal-backdrop" style="display:none;">
     <div class="modal-dialog focus-container">
-      <button class="modal-close tv-focusable" onclick="closeMovieModal()">âœ•</button>
+      <button class="modal-close tv-focusable" onclick="closeMovieModal()">&times;</button>
       <div class="modal-body-split">
         <div class="modal-poster">
           <img id="movie-detail-img" src="" alt="Movie Poster">
@@ -513,13 +520,13 @@
         <div class="modal-info">
           <h2 id="movie-detail-title">Movie Title</h2>
           <div class="meta-row">
-            <span class="rating-badge" id="movie-detail-rating">â­ 0.0</span>
+            <span class="rating-badge" id="movie-detail-rating"> 0.0</span>
             <span class="meta-item" id="movie-detail-year">2026</span>
           </div>
           <p class="plot-text" id="movie-detail-plot">Plot summary...</p>
           <div class="modal-actions">
             <button class="btn btn-primary btn-large tv-focusable" id="btn-play-movie" onclick="startMoviePlayback()">
-              â–¶ Play Movie
+               Play Movie
             </button>
           </div>
         </div>
@@ -530,7 +537,7 @@
   <!-- ==================== MODAL: SERIES DETAIL ==================== -->
   <div id="modal-series-detail" class="modal-backdrop" style="display:none;">
     <div class="modal-dialog modal-large focus-container">
-      <button class="modal-close tv-focusable" onclick="closeSeriesModal()">âœ•</button>
+      <button class="modal-close tv-focusable" onclick="closeSeriesModal()">&times;</button>
       <div class="modal-header-series">
         <h2 id="series-detail-title">Series Title</h2>
         <p class="plot-text" id="series-detail-plot">Plot description...</p>
@@ -552,16 +559,16 @@
       </button>
       <h3 id="cinema-title">Now Playing</h3>
       <div class="cinema-topbar-actions">
-        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(-10)" title="Rewind 10 seconds">âª -10s</button>
-        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(10)" title="Forward 10 seconds">â© +10s</button>
-        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(30)" title="Forward 30 seconds">â© +30s</button>
-        <button class="btn btn-secondary tv-focusable" id="btn-cinema-remux" onclick="toggleCinemaRemuxMode()" title="Switch between Direct Range Proxy and FFmpeg Fast-Seek Remux">âš¡ Fast Remux: Off</button>
-        <button class="btn btn-secondary tv-focusable" onclick="openCinemaInVlc()" title="Launch in VLC Media Player for 4K / HEVC / Dolby">ðŸŽ¬ Open in VLC</button>
+        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(-10)" title="Rewind 10 seconds"> -10s</button>
+        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(10)" title="Forward 10 seconds"> +10s</button>
+        <button class="btn btn-secondary tv-focusable" onclick="seekCinemaRelative(30)" title="Forward 30 seconds"> +30s</button>
+        <button class="btn btn-secondary tv-focusable" id="btn-cinema-remux" onclick="toggleCinemaRemuxMode()" title="Switch between Direct Range Proxy and FFmpeg Fast-Seek Remux"> Fast Remux: Off</button>
+        <button class="btn btn-secondary tv-focusable" onclick="openCinemaInVlc()" title="Launch in VLC Media Player for 4K / HEVC / Dolby">Open in VLC</button>
         <button class="btn btn-secondary tv-focusable" id="btn-cinema-subtitles" onclick="openSubtitleModal('cinema')">
           CC Subtitles
         </button>
         <button class="btn btn-secondary tv-focusable" onclick="toggleFullScreenPlayer('cinema-video-box')">
-          â›¶ Fullscreen
+           Fullscreen
         </button>
       </div>
     </div>
@@ -578,16 +585,16 @@
   <!-- ==================== MODAL: SUBTITLES & AI CAPTIONS ==================== -->
   <div id="modal-subtitles" class="modal-backdrop" style="display:none; z-index: 300;">
     <div class="modal-dialog subtitle-modal-dialog focus-container">
-      <button class="modal-close tv-focusable" onclick="closeSubtitleModal()">âœ•</button>
+      <button class="modal-close tv-focusable" onclick="closeSubtitleModal()">&times;</button>
       <h2>Subtitles & AI Captions</h2>
       <p class="subtitle-modal-desc" id="subtitle-modal-current">Current: Off</p>
 
       <div class="subtitle-toolbar-row">
         <button type="button" class="btn btn-secondary tv-focusable" id="btn-sub-off" onclick="turnOffSubtitles()">
-          âœ• Turn Off
+          &times; Turn Off
         </button>
         <button type="button" class="btn btn-secondary tv-focusable" onclick="triggerLocalSubtitleUpload()">
-          ðŸ“‚ Load .SRT / .VTT
+           Load .SRT / .VTT
         </button>
         <div class="subtitle-size-group">
           <span>Size:</span>
@@ -611,27 +618,27 @@
       <!-- Section 2: Local Free AI Subtitles -->
       <div class="subtitle-section">
         <div class="subtitle-section-header">
-          <span>âœ¨ Local AI Subtitles (Free Offline Whisper)</span>
+          <span> Local AI Subtitles (Free Offline Whisper)</span>
           <span class="subtitle-badge-ai" id="ai-engine-badge">Ready</span>
         </div>
         <div class="subtitle-track-list" id="ai-track-list">
           <div class="subtitle-option tv-focusable" id="ai-opt-auto" onclick="selectAiSubtitles('auto')">
             <div>
-              <div class="sub-opt-title">âœ¨ AI Auto-Detect (Original Spoken Language)</div>
+              <div class="sub-opt-title"> AI Auto-Detect (Original Spoken Language)</div>
               <div class="sub-opt-meta">Automatically detects and captions the spoken language</div>
             </div>
             <span class="sub-opt-pill">AUTO</span>
           </div>
           <div class="subtitle-option tv-focusable" id="ai-opt-en" onclick="selectAiSubtitles('en')">
             <div>
-              <div class="sub-opt-title">âœ¨ AI English (Auto-Translate)</div>
+              <div class="sub-opt-title"> AI English (Auto-Translate)</div>
               <div class="sub-opt-meta">Transcribes or translates any language into English</div>
             </div>
             <span class="sub-opt-pill">EN</span>
           </div>
           <div class="subtitle-option tv-focusable" id="ai-opt-ar" onclick="selectAiSubtitles('ar')">
             <div>
-              <div class="sub-opt-title">âœ¨ AI Arabic â€” Ø§Ù„Ø¹Ø±Ø¨ÙŠØ© (Auto-Translate)</div>
+              <div class="sub-opt-title"> AI Arabic   (Auto-Translate)</div>
               <div class="sub-opt-meta">Native Arabic captions or live translation to Arabic (RTL)</div>
             </div>
             <span class="sub-opt-pill">AR</span>
@@ -646,14 +653,14 @@
   <!-- ==================== MODAL: EPG & CATCHUP GUIDE ==================== -->
   <div id="modal-epg-catchup" class="modal-backdrop" style="display:none; z-index: 280;">
     <div class="modal-dialog modal-large focus-container">
-      <button class="modal-close tv-focusable" onclick="closeEpgModal()">âœ•</button>
+      <button class="modal-close tv-focusable" onclick="closeEpgModal()">&times;</button>
       <div class="modal-header-series">
         <h2 id="epg-modal-title">Channel EPG & Catchup</h2>
         <p class="plot-text" id="epg-modal-subtitle">Loading program schedule & TV archive...</p>
         <div class="epg-filter-tabs">
           <button type="button" class="scope-btn active tv-focusable" id="epg-tab-all" onclick="setEpgFilter('all')">All Programs</button>
-          <button type="button" class="scope-btn tv-focusable" id="epg-tab-catchup" onclick="setEpgFilter('catchup')">âª Catchup Available</button>
-          <button type="button" class="scope-btn tv-focusable" id="epg-tab-upcoming" onclick="setEpgFilter('upcoming')">â­ Upcoming</button>
+          <button type="button" class="scope-btn tv-focusable" id="epg-tab-catchup" onclick="setEpgFilter('catchup')"> Catchup Available</button>
+          <button type="button" class="scope-btn tv-focusable" id="epg-tab-upcoming" onclick="setEpgFilter('upcoming')"> Upcoming</button>
         </div>
       </div>
       <div class="epg-list-container" id="epg-programs-list"></div>
@@ -663,7 +670,7 @@
   <!-- ==================== MODAL: ACCOUNT & SUBSCRIPTION ==================== -->
   <div id="modal-account" class="modal-backdrop" style="display:none;">
     <div class="modal-dialog focus-container">
-      <button class="modal-close tv-focusable" onclick="closeAccountModal()">âœ•</button>
+      <button class="modal-close tv-focusable" onclick="closeAccountModal()">&times;</button>
       <h2>Account &amp; Device Settings</h2>
       <div class="account-details-grid">
         <div class="acc-row" id="acc-mac-row">
@@ -717,11 +724,18 @@
           <span class="acc-val" id="acc-active-cons">--</span>
         </div>
       </div>
+      <div style="margin-top:14px; padding:12px; border-radius:14px; background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.22); display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div id="acc-qr-img" style="background:#ffffff; padding:6px; border-radius:10px; width:100px; height:100px; display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+        <div style="flex:1; min-width:170px;">
+          <div style="font-size:13px; font-weight:700; color:#e2f8f0;">Scan to Upload Playlist or Pay</div>
+          <div style="font-size:12px; color:#94b8ad; margin-top:4px; line-height:1.4;">Opens <strong>kokoplayer.me/playlists.html</strong> on your phone with this device's MAC &amp; Key.</div>
+        </div>
+      </div>
       <div class="modal-actions" style="margin-top:20px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-secondary tv-focusable" id="btn-refresh-account-lic" onclick="refreshAccountModalLicense()">â†» Refresh Seats</button>
-          <button class="btn btn-trial-sm tv-focusable" id="btn-upgrade-trial" style="display:none;" onclick="openUpgradeFromTrial()">ðŸ”‘ Upgrade to Full Key</button>
-          <button class="btn btn-danger-soft tv-focusable" id="btn-deactivate-device" style="display:none;" onclick="handleLicenseDeactivate()">ðŸ”“ Deactivate This Device</button>
+          <button class="btn btn-secondary tv-focusable" id="btn-refresh-account-lic" onclick="refreshAccountModalLicense()">Refresh Seats</button>
+          <button class="btn btn-trial-sm tv-focusable" id="btn-upgrade-trial" style="display:none;" onclick="openUpgradeFromTrial()">Upgrade to Full Key</button>
+          <button class="btn btn-danger-soft tv-focusable" id="btn-deactivate-device" style="display:none;" onclick="handleLicenseDeactivate()">Deactivate This Device</button>
         </div>
         <button class="btn btn-secondary tv-focusable" onclick="closeAccountModal()">Close</button>
       </div>
@@ -731,7 +745,7 @@
   <!-- Scripts -->
   <script src="tv-remote.js"></script>
   <script src="android_bridge.js"></script>
+  <script src="qrcode.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
-
