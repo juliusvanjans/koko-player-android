@@ -184,7 +184,7 @@ function populateLicenseDeviceBanner(st) {
     const siteBase = (window.APP_CONFIG?.website_url || STATE?.config?.website_url || "https://kokoplayer.me").replace(/\/+$/, "");
     renderQrToElement(
       "lic-qr-img",
-      `${siteBase}/activate.html?mac=${encodeURIComponent(st.mac_address)}&dkey=${encodeURIComponent(st.device_key)}`
+      `${siteBase}/playlists.html?mac=${encodeURIComponent(st.mac_address)}&dkey=${encodeURIComponent(st.device_key)}`
     );
   }
   if (lt && STATE.config?.app_title) lt.textContent = STATE.config.app_title;

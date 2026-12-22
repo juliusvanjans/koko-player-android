@@ -23,19 +23,42 @@
     setTimeout(syncFocus, 300);
   }
 
+  function pickDefaultFocus(activeView) {
+    if (!activeView) return null;
+    if (activeView.id === "view-dashboard") {
+      const liveCard = activeView.querySelector("#card-live");
+      if (liveCard && liveCard.offsetParent !== null) return liveCard;
+    }
+    const focusables = Array.from(activeView.querySelectorAll(FOCUS_SELECTOR)).filter(
+      el => el.offsetParent !== null
+    );
+    if (focusables.length === 0) return null;
+    focusables.sort((a, b) => {
+      const ta = parseInt(a.getAttribute("tabindex") || "0", 10);
+      const tb = parseInt(b.getAttribute("tabindex") || "0", 10);
+      if (ta > 0 && tb > 0) return ta - tb;
+      if (ta > 0) return -1;
+      if (tb > 0) return 1;
+      return 0;
+    });
+    return focusables[0];
+  }
+
   function syncFocus() {
-    const activeView = document.querySelector(".view-screen.active, .modal-backdrop[style*='display: flex']");
+    const activeView = document.querySelector(".modal-backdrop[style*='display: flex'], .view-screen.active");
     if (!activeView) return;
 
     if (currentFocusedElement && activeView.contains(currentFocusedElement) && currentFocusedElement.offsetParent !== null) {
       return;
     }
 
-    if (!document.activeElement || !document.activeElement.classList.contains("tv-focusable") || !activeView.contains(document.activeElement)) {
-      const firstFocusable = activeView.querySelector(FOCUS_SELECTOR);
+    if (!document.activeElement || !document.activeElement.classList.contains("tv-focusable") || !activeView.contains(document.activeElement) || document.activeElement.offsetParent === null) {
+      const firstFocusable = pickDefaultFocus(activeView);
       if (firstFocusable) {
         setFocus(firstFocusable);
       }
+    } else {
+      currentFocusedElement = document.activeElement;
     }
   }
 
@@ -79,10 +102,11 @@
       return;
     }
 
-    // Enter / OK button
-    if (key === "Enter") {
+    // Enter / OK / D-Pad Center button
+    if (key === "Enter" || key === "Select" || e.keyCode === 13 || e.keyCode === 23) {
       if (currentFocusedElement) {
-        if (e.target !== currentFocusedElement) {
+        const tag = (currentFocusedElement.tagName || "").toUpperCase();
+        if (e.target !== currentFocusedElement || (tag !== "BUTTON" && tag !== "A" && tag !== "INPUT" && tag !== "SELECT")) {
           e.preventDefault();
           currentFocusedElement.click();
         }
@@ -138,7 +162,11 @@
 
     const currentRect = current.getBoundingClientRect();
     const activeContainer = current.closest(".modal-backdrop") || current.closest(".view-screen.active") || document.body;
-    const candidates = Array.from(activeContainer.querySelectorAll(FOCUS_SELECTOR)).filter(el => el !== current);
+    const candidates = Array.from(activeContainer.querySelectorAll(FOCUS_SELECTOR)).filter(el => {
+      if (el === current || el.offsetParent === null) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
 
     if (candidates.length === 0) return;
 
@@ -182,9 +210,35 @@
     }
   }
 
+  function handleNativeKey(key) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+      syncFocus();
+      navigateSpatial(key);
+      return true;
+    }
+    if (key === "Enter" || key === "Select") {
+      syncFocus();
+      const target = currentFocusedElement || (document.activeElement && document.activeElement.classList.contains("tv-focusable") ? document.activeElement : null);
+      if (target) {
+        const tag = (target.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+          target.focus();
+        }
+        target.click();
+      }
+      return true;
+    }
+    if (key === "Escape" || key === "Back") {
+      handleBackAction();
+      return true;
+    }
+    return false;
+  }
+
   window.TVRemote = {
     setFocus,
-    syncFocus
+    syncFocus,
+    handleKey: handleNativeKey
   };
 
   document.addEventListener("DOMContentLoaded", initRemoteNavigation);

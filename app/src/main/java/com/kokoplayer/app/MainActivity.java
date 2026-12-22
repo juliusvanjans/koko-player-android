@@ -66,13 +66,48 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new KokoBridge(this), "KokoNative");
 
         setContentView(webView);
+        webView.setFocusable(true);
+        webView.setFocusableInTouchMode(true);
+        webView.requestFocus();
         webView.loadUrl("file:///android_asset/public/index.html");
     }
 
     @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && webView != null) {
+            String jsKey = null;
+            switch (event.getKeyCode()) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    jsKey = "ArrowUp";
+                    break;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    jsKey = "ArrowDown";
+                    break;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    jsKey = "ArrowLeft";
+                    break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    jsKey = "ArrowRight";
+                    break;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                    jsKey = "Enter";
+                    break;
+            }
+            if (jsKey != null) {
+                final String keyName = jsKey;
+                webView.evaluateJavascript("window.TVRemote && window.TVRemote.handleKey('" + keyName + "')", null);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && webView != null && webView.canGoBack()) {
-            webView.goBack();
+        if (keyCode == KeyEvent.KEYCODE_BACK && webView != null) {
+            webView.evaluateJavascript("window.TVRemote && window.TVRemote.handleKey('Escape')", null);
             return true;
         }
         return super.onKeyDown(keyCode, event);
@@ -140,7 +175,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveState(String json) {
             SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            sp.edit().putString("license_state", json == null ? "{}" : json).apply();
+            sp.edit().putString("license_state", json == null ? "{}" : json).commit();
         }
 
         @JavascriptInterface
