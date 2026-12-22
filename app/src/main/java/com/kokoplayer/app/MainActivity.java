@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.parseColor("#081410"));
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
+        ws.setDefaultTextEncodingName("UTF-8");
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
         ws.setAllowContentAccess(true);
@@ -146,32 +147,46 @@ public class MainActivity extends Activity {
         public String httpRequest(String targetUrl, String method, String jsonBody) {
             HttpURLConnection conn = null;
             try {
-                URL url = new URL(targetUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod(method == null || method.isEmpty() ? "GET" : method);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(25000);
-                conn.setRequestProperty("User-Agent", "KokoPlayer/1.0.0 (Android)");
-                if ("POST".equalsIgnoreCase(conn.getRequestMethod()) && jsonBody != null) {
-                    conn.setDoOutput(true);
-                    conn.setRequestProperty("Content-Type", "application/json");
-                    try (OutputStream os = conn.getOutputStream()) {
-                        os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+                String currentUrl = targetUrl;
+                String reqMethod = (method == null || method.isEmpty()) ? "GET" : method;
+                for (int hops = 0; hops < 5; hops++) {
+                    URL url = new URL(currentUrl);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setRequestMethod(reqMethod);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(45000);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
+                    conn.setRequestProperty("Accept", "*/*");
+                    if ("POST".equalsIgnoreCase(reqMethod) && jsonBody != null && !jsonBody.isEmpty()) {
+                        conn.setDoOutput(true);
+                        conn.setRequestProperty("Content-Type", "application/json");
+                        try (OutputStream os = conn.getOutputStream()) {
+                            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+                        }
                     }
-                }
-                int code = conn.getResponseCode();
-                InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
-                StringBuilder sb = new StringBuilder();
-                if (is != null) {
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = br.readLine()) != null) sb.append(line).append('\n');
+                    int code = conn.getResponseCode();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String loc = conn.getHeaderField("Location");
+                        conn.disconnect();
+                        if (loc == null || loc.isEmpty()) break;
+                        currentUrl = new URL(url, loc).toString();
+                        continue;
                     }
+                    InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                    StringBuilder sb = new StringBuilder();
+                    if (is != null) {
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = br.readLine()) != null) sb.append(line).append('\n');
+                        }
+                    }
+                    JSONObject res = new JSONObject();
+                    res.put("status", code);
+                    res.put("body", sb.toString());
+                    return res.toString();
                 }
-                JSONObject res = new JSONObject();
-                res.put("status", code);
-                res.put("body", sb.toString());
-                return res.toString();
+                return "{\"status\":0,\"body\":\"\"}";
             } catch (Exception e) {
                 try {
                     JSONObject err = new JSONObject();
