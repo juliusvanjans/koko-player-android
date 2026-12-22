@@ -14,6 +14,8 @@
 
   const LICENSE_SERVER = (DEVICE_INFO.license_server_url || "https://koko-license-server.onrender.com").replace(/\/+$/, "");
   const WEBSITE_URL = DEVICE_INFO.website_url || "https://kokoplayer.me";
+  let M3U_CHANNELS = [];
+  let M3U_CATS = [];
 
   function loadSaved() {
     try { return JSON.parse(window.KokoNative.loadState() || "{}"); } catch (e) { return {}; }
@@ -271,17 +273,29 @@
 
     if (path === "/api/login/m3u" && method === "POST") {
       const m3uUrl = (reqBody.m3u_url || "").trim();
-      if (!m3uUrl) return jsonResp(400, { error: "Please enter an M3U URL." });
-      const res = nativeHttp(m3uUrl, "GET");
-      if (res.status < 200 || res.status >= 400 || !res.body) {
-        return jsonResp(400, { error: "Could not load M3U playlist." });
+      const rawText = reqBody.m3u_content || "";
+      let bodyText = rawText;
+      if (m3uUrl) {
+        const res = nativeHttp(m3uUrl, "GET");
+        if (res.status < 200 || res.status >= 400 || !res.body) {
+          return jsonResp(400, { error: "Could not load M3U playlist." });
+        }
+        bodyText = res.body;
       }
-      const channels = parseM3uText(res.body);
+      if (!bodyText) return jsonResp(400, { error: "Please enter an M3U URL or file." });
+      M3U_CHANNELS = parseM3uText(bodyText);
+      const catNames = [...new Set(M3U_CHANNELS.map(c => c.category_name || "General"))];
+      M3U_CATS = catNames.map((n, idx) => ({ category_id: String(idx + 1), category_name: n, parent_id: 0 }));
+      const catMap = {};
+      M3U_CATS.forEach(c => { catMap[c.category_name] = c.category_id; });
+      M3U_CHANNELS.forEach(c => { c.category_id = catMap[c.category_name || "General"] || "1"; });
       return jsonResp(200, {
         ok: true,
-        mode: "m3u",
-        playlist_name: reqBody.playlist_name || "M3U Playlist",
-        channels
+        server_id: "m3u:local",
+        server_name: reqBody.playlist_name || "M3U Playlist",
+        server_url: m3uUrl || "Local M3U",
+        user_info: { status: "Active", exp_date: null, active_cons: 1, max_connections: 1 },
+        server_info: {}
       });
     }
 
@@ -290,6 +304,15 @@
       const user = u.searchParams.get("username") || "";
       const pass = u.searchParams.get("password") || "";
       const action = u.searchParams.get("action") || "";
+      if (base === "m3u:local") {
+        if (action === "get_live_categories") return jsonResp(200, M3U_CATS);
+        if (action === "get_live_streams") {
+          const cid = u.searchParams.get("category_id") || "";
+          const list = cid && cid !== "all" ? M3U_CHANNELS.filter(c => c.category_id === cid) : M3U_CHANNELS;
+          return jsonResp(200, list);
+        }
+        return jsonResp(200, []);
+      }
       if (!base || !action) return jsonResp(400, { error: "Missing server_id or action" });
 
       let api = `${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=${encodeURIComponent(action)}`;
