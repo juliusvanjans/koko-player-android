@@ -388,26 +388,14 @@
     if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
     if (!rawUrl.startsWith("/api/stream")) return rawUrl;
     try {
-      const u = new URL(rawUrl, "http://local.koko");
-      const type = u.searchParams.get("type") || "live";
+      const u = new URL(rawUrl, window.location.origin);
       const base = (u.searchParams.get("server_id") || "").trim().replace(/\/+$/, "");
-      const user = u.searchParams.get("username") || "";
-      const pass = u.searchParams.get("password") || "";
       const sid = u.searchParams.get("stream_id") || "";
-      const ext = u.searchParams.get("ext") || (type === "live" ? "m3u8" : "mp4");
-
       if (base === "m3u:local") {
         const found = M3U_CHANNELS.find(x => String(x.stream_id) === String(sid));
-        return found && found.url ? found.url : rawUrl;
-      }
-      if (!base || !sid) return rawUrl;
-      if (type === "live") return `${base}/live/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(sid)}.${ext}`;
-      if (type === "movie") return `${base}/movie/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(sid)}.${ext}`;
-      if (type === "series") return `${base}/series/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(sid)}.${ext}`;
-      if (type === "catchup") {
-        const start = u.searchParams.get("start_epg") || u.searchParams.get("start") || "";
-        const dur = u.searchParams.get("duration") || "60";
-        return `${base}/timeshift/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(dur)}/${encodeURIComponent(start)}/${encodeURIComponent(sid)}.${ext}`;
+        if (found && found.url) {
+          return `/api/proxy?url=${encodeURIComponent(found.url)}`;
+        }
       }
     } catch (_) {}
     return rawUrl;

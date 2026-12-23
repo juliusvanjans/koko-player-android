@@ -2364,12 +2364,6 @@ function startHlsPlayer(videoElementId, streamUrl, isLive = true) {
   if (typeof window.KokoResolveStreamUrl === "function") {
     streamUrl = window.KokoResolveStreamUrl(streamUrl);
   }
-  // On Android WebView, native <video> plays HLS (.m3u8) directly with hardware decoding
-  // and avoids file:// Origin:null CORS / HTTP 513 blocks in Hls.js XHR.
-  if (typeof window.KokoNative === "object" && window.KokoNative !== null) {
-    startDirectPlayer(videoElementId, streamUrl);
-    return;
-  }
   const video = document.getElementById(videoElementId);
   if (!video) return;
 
