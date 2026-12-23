@@ -2526,6 +2526,13 @@ function toggleFullScreenPlayer(elementId) {
   if (!el) return;
 
   if (typeof window.KokoNative === "object" && window.KokoNative !== null) {
+    if (elementId === "live-player-box") {
+      const liveView = document.getElementById("view-live");
+      if (liveView) {
+        liveView.classList.toggle("live-fullscreen");
+        return;
+      }
+    }
     el.classList.toggle("koko-fullscreen-box");
     return;
   }

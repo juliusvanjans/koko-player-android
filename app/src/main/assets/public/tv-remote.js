@@ -115,6 +115,13 @@
   }
 
   function handleBackAction() {
+    const liveView = document.getElementById("view-live");
+    if (liveView && liveView.classList.contains("live-fullscreen")) {
+      liveView.classList.remove("live-fullscreen");
+      syncFocus();
+      return;
+    }
+
     const fsBox = document.querySelector(".koko-fullscreen-box");
     if (fsBox) {
       fsBox.classList.remove("koko-fullscreen-box");

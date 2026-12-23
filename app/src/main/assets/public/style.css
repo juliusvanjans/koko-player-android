@@ -2268,10 +2268,43 @@ input::placeholder { color: #7dd3fc !important; opacity: 0.75; }
 .panel-player-preview {
   background: rgba(7, 38, 56, 0.56) !important;
 }
-.player-meta-bar, .player-actions, .live-actions, .action-buttons {
-  display: flex;
+.channel-actions, .player-meta-bar, .player-actions, .live-actions, .action-buttons {
+  display: flex !important;
   flex-wrap: wrap !important;
   gap: 8px !important;
+}
+#view-live.live-fullscreen {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+#view-live.live-fullscreen .panel-categories,
+#view-live.live-fullscreen .panel-channels,
+#view-live.live-fullscreen #live-channel-details {
+  display: none !important;
+}
+#view-live.live-fullscreen .panel-player-preview {
+  width: 100vw !important;
+  height: 100vh !important;
+  flex: 1 1 100% !important;
+  background: #000000 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#view-live.live-fullscreen #live-player-box {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 100% !important;
+  aspect-ratio: auto !important;
+  max-height: 100vh !important;
+  border-radius: 0 !important;
+}
+#view-live.live-fullscreen #video-element-live {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100vh !important;
+  object-fit: contain !important;
 }
 .koko-fullscreen-box {
   position: fixed !important;
