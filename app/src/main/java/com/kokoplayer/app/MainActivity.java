@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
         ws.setJavaScriptEnabled(true);
         ws.setDefaultTextEncodingName("UTF-8");
         ws.setDomStorageEnabled(true);
+        ws.setCacheMode(WebSettings.LOAD_NO_CACHE);
         ws.setAllowFileAccess(true);
         ws.setAllowContentAccess(true);
         ws.setAllowFileAccessFromFileURLs(true);
@@ -116,6 +117,7 @@ public class MainActivity extends Activity {
         webView.setFocusableInTouchMode(true);
         webView.requestFocus();
 
+        webView.clearCache(true);
         proxyServer = new LocalProxyServer(this);
         int port = proxyServer.start();
         if (port > 0) {
@@ -561,7 +563,9 @@ public class MainActivity extends Activity {
                     + "Content-Type: " + ctype + "\r\n"
                     + "Content-Length: " + body.length + "\r\n"
                     + "Access-Control-Allow-Origin: *\r\n"
-                    + "Cache-Control: no-cache\r\n"
+                    + "Cache-Control: no-store, no-cache, must-revalidate\r\n"
+                    + "Pragma: no-cache\r\n"
+                    + "Expires: 0\r\n"
                     + "Connection: close\r\n\r\n";
             out.write(hdr.getBytes(StandardCharsets.ISO_8859_1));
             if (body.length > 0) out.write(body);
