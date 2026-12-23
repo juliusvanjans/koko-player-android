@@ -271,9 +271,9 @@
       });
     }
 
-    if (path === "/api/login/m3u" && method === "POST") {
+    if ((path === "/api/login/m3u" || path === "/api/login/m3u_raw") && method === "POST") {
       const m3uUrl = (reqBody.m3u_url || "").trim();
-      const rawText = reqBody.m3u_content || "";
+      const rawText = reqBody.m3u_content || reqBody.content || "";
       let bodyText = rawText;
       if (m3uUrl) {
         const res = nativeHttp(m3uUrl, "GET");
@@ -333,7 +333,7 @@
       const pass = u.searchParams.get("password") || "";
 
       if (base === "m3u:local") {
-        let items = M3U_STREAMS;
+        let items = M3U_CHANNELS;
         if (q) items = items.filter(x => (x.name || "").toLowerCase().includes(q));
         return jsonResp(200, { items: items.slice(0, limit) });
       }
@@ -377,6 +377,10 @@
       return jsonResp(200, { items: combined.slice(0, limit) });
     }
 
+    if (path === "/api/open_external" && method === "POST") {
+      return jsonResp(400, { ok: false, error: "External VLC launch is only available on Windows Desktop." });
+    }
+
     return jsonResp(200, { ok: true });
   };
 
@@ -393,7 +397,7 @@
       const ext = u.searchParams.get("ext") || (type === "live" ? "m3u8" : "mp4");
 
       if (base === "m3u:local") {
-        const found = M3U_STREAMS.find(x => String(x.stream_id) === String(sid));
+        const found = M3U_CHANNELS.find(x => String(x.stream_id) === String(sid));
         return found && found.url ? found.url : rawUrl;
       }
       if (!base || !sid) return rawUrl;
