@@ -2268,6 +2268,33 @@ input::placeholder { color: #7dd3fc !important; opacity: 0.75; }
 .panel-player-preview {
   background: rgba(7, 38, 56, 0.56) !important;
 }
+.player-meta-bar, .player-actions, .live-actions, .action-buttons {
+  display: flex;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+.koko-fullscreen-box {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 9999 !important;
+  background: #000000 !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.koko-fullscreen-box video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100vh !important;
+  object-fit: contain !important;
+}
 .player-wrapper, .video-wrapper, .player-stage, #view-player, #modal-cinema-player {
   background: linear-gradient(180deg, rgba(6, 38, 58, 0.92), rgba(7, 48, 68, 0.94)) !important;
   color: #ffffff !important;

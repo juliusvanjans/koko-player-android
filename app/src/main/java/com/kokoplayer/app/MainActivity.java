@@ -16,6 +16,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import org.json.JSONObject;
 
@@ -42,6 +43,9 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private LocalProxyServer proxyServer;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
+    private FrameLayout rootContainer;
     private static final String LICENSE_SERVER = "https://koko-license-server.onrender.com";
     private static final String WEBSITE_URL = "https://kokoplayer.me";
     private static final String PREFS_NAME = "koko_player_prefs";
@@ -72,11 +76,42 @@ public class MainActivity extends Activity {
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
 
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                customView = view;
+                customViewCallback = callback;
+                webView.setVisibility(View.GONE);
+                rootContainer.addView(view, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+            }
+
+            @Override
+            public void onHideCustomView() {
+                if (customView == null) return;
+                rootContainer.removeView(customView);
+                customView = null;
+                if (customViewCallback != null) {
+                    customViewCallback.onCustomViewHidden();
+                    customViewCallback = null;
+                }
+                webView.setVisibility(View.VISIBLE);
+            }
+        });
         webView.setWebViewClient(new WebViewClient());
         webView.addJavascriptInterface(new KokoBridge(this), "KokoNative");
 
-        setContentView(webView);
+        rootContainer = new FrameLayout(this);
+        rootContainer.setBackgroundColor(Color.parseColor("#081410"));
+        rootContainer.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(rootContainer);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.requestFocus();
@@ -132,6 +167,10 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && customView != null) {
+            if (customViewCallback != null) customViewCallback.onCustomViewHidden();
+            return true;
+        }
         if (keyCode == KeyEvent.KEYCODE_BACK && webView != null) {
             webView.evaluateJavascript("window.TVRemote && window.TVRemote.handleKey('Escape')", null);
             return true;

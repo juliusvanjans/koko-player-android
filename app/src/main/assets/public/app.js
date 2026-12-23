@@ -2525,11 +2525,18 @@ function toggleFullScreenPlayer(elementId) {
   const el = document.getElementById(elementId);
   if (!el) return;
 
+  if (typeof window.KokoNative === "object" && window.KokoNative !== null) {
+    el.classList.toggle("koko-fullscreen-box");
+    return;
+  }
+
   if (!document.fullscreenElement) {
     if (el.requestFullscreen) {
-      el.requestFullscreen();
+      el.requestFullscreen().catch(() => el.classList.toggle("koko-fullscreen-box"));
     } else if (el.webkitRequestFullscreen) {
       el.webkitRequestFullscreen();
+    } else {
+      el.classList.toggle("koko-fullscreen-box");
     }
   } else {
     if (document.exitFullscreen) {

@@ -115,6 +115,13 @@
   }
 
   function handleBackAction() {
+    const fsBox = document.querySelector(".koko-fullscreen-box");
+    if (fsBox) {
+      fsBox.classList.remove("koko-fullscreen-box");
+      syncFocus();
+      return;
+    }
+
     const subModal = document.getElementById("modal-subtitles");
     if (subModal && subModal.style.display !== "none") {
       if (typeof window.closeSubtitleModal === "function") {
