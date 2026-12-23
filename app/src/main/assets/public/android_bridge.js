@@ -324,6 +324,88 @@
       return jsonResp(200, res.json !== null ? res.json : []);
     }
 
+    if (path === "/api/search") {
+      const scope = (u.searchParams.get("scope") || "all").toLowerCase();
+      const q = (u.searchParams.get("q") || "").trim().toLowerCase();
+      const limit = Math.max(1, Math.min(1000, parseInt(u.searchParams.get("limit") || "300", 10) || 300));
+      const base = (u.searchParams.get("server_id") || "").trim().replace(/\/+$/, "");
+      const user = u.searchParams.get("username") || "";
+      const pass = u.searchParams.get("password") || "";
+
+      if (base === "m3u:local") {
+        let items = M3U_STREAMS;
+        if (q) items = items.filter(x => (x.name || "").toLowerCase().includes(q));
+        return jsonResp(200, { items: items.slice(0, limit) });
+      }
+
+      if (!base) return jsonResp(200, { items: [] });
+
+      window.__kokoSearchCache = window.__kokoSearchCache || {};
+      const fetchAction = (action) => {
+        const cacheKey = `${base}|${user}|${action}`;
+        if (Array.isArray(window.__kokoSearchCache[cacheKey])) {
+          return window.__kokoSearchCache[cacheKey];
+        }
+        const api = `${base}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&action=${action}`;
+        const res = nativeHttp(api, "GET");
+        const arr = Array.isArray(res.json) ? res.json : [];
+        window.__kokoSearchCache[cacheKey] = arr;
+        return arr;
+      };
+
+      const filterList = (arr, kind) => {
+        const out = [];
+        for (let i = 0; i < arr.length; i++) {
+          const item = arr[i];
+          const nm = (item.name || item.title || "").toLowerCase();
+          if (!q || nm.includes(q)) {
+            out.push(Object.assign({}, item, { _kind: kind }));
+            if (out.length >= limit) break;
+          }
+        }
+        return out;
+      };
+
+      if (scope === "live") return jsonResp(200, { items: filterList(fetchAction("get_live_streams"), "live") });
+      if (scope === "vod") return jsonResp(200, { items: filterList(fetchAction("get_vod_streams"), "vod") });
+      if (scope === "series") return jsonResp(200, { items: filterList(fetchAction("get_series"), "series") });
+
+      const combined = []
+        .concat(filterList(fetchAction("get_live_streams"), "live"))
+        .concat(filterList(fetchAction("get_vod_streams"), "vod"))
+        .concat(filterList(fetchAction("get_series"), "series"));
+      return jsonResp(200, { items: combined.slice(0, limit) });
+    }
+
     return jsonResp(200, { ok: true });
+  };
+
+  window.KokoResolveStreamUrl = function (rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
+    if (!rawUrl.startsWith("/api/stream")) return rawUrl;
+    try {
+      const u = new URL(rawUrl, "http://local.koko");
+      const type = u.searchParams.get("type") || "live";
+      const base = (u.searchParams.get("server_id") || "").trim().replace(/\/+$/, "");
+      const user = u.searchParams.get("username") || "";
+      const pass = u.searchParams.get("password") || "";
+      const sid = u.searchParams.get("stream_id") || "";
+      const ext = u.searchParams.get("ext") || (type === "live" ? "m3u8" : "mp4");
+
+      if (base === "m3u:local") {
+        const found = M3U_STREAMS.find(x => String(x.stream_id) === String(sid));
+        return found && found.url ? found.url : rawUrl;
+      }
+      if (!base || !sid) return rawUrl;
+      if (type === "live") return `${base}/live/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(sid)}.${ext}`;
+      if (type === "movie") return `${base}/movie/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(sid)}.${ext}`;
+      if (type === "series") return `${base}/series/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(sid)}.${ext}`;
+      if (type === "catchup") {
+        const start = u.searchParams.get("start_epg") || u.searchParams.get("start") || "";
+        const dur = u.searchParams.get("duration") || "60";
+        return `${base}/timeshift/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${encodeURIComponent(dur)}/${encodeURIComponent(start)}/${encodeURIComponent(sid)}.${ext}`;
+      }
+    } catch (_) {}
+    return rawUrl;
   };
 })();

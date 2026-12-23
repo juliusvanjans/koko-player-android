@@ -2335,6 +2335,9 @@ function openCinemaPlayer(title, streamUrl, streamInfo = null) {
 }
 
 function startDirectPlayer(videoElementId, streamUrl) {
+  if (typeof window.KokoResolveStreamUrl === "function") {
+    streamUrl = window.KokoResolveStreamUrl(streamUrl);
+  }
   const video = document.getElementById(videoElementId);
   if (!video) return;
 
@@ -2358,6 +2361,9 @@ function startDirectPlayer(videoElementId, streamUrl) {
 }
 
 function startHlsPlayer(videoElementId, streamUrl, isLive = true) {
+  if (typeof window.KokoResolveStreamUrl === "function") {
+    streamUrl = window.KokoResolveStreamUrl(streamUrl);
+  }
   const video = document.getElementById(videoElementId);
   if (!video) return;
 
