@@ -2364,6 +2364,12 @@ function startHlsPlayer(videoElementId, streamUrl, isLive = true) {
   if (typeof window.KokoResolveStreamUrl === "function") {
     streamUrl = window.KokoResolveStreamUrl(streamUrl);
   }
+  // On Android WebView, native <video> plays HLS (.m3u8) directly with hardware decoding
+  // and avoids file:// Origin:null CORS / HTTP 513 blocks in Hls.js XHR.
+  if (typeof window.KokoNative === "object" && window.KokoNative !== null) {
+    startDirectPlayer(videoElementId, streamUrl);
+    return;
+  }
   const video = document.getElementById(videoElementId);
   if (!video) return;
 
@@ -2387,9 +2393,11 @@ function startHlsPlayer(videoElementId, streamUrl, isLive = true) {
     });
 
     let mediaRecoverTries = 0;
+    let netRecoverTries = 0;
     hls.on(Hls.Events.ERROR, (event, data) => {
       if (!data || !data.fatal) return;
-      if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRecoverTries < 2) {
+        netRecoverTries++;
         hls.startLoad();
       } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoverTries < 2) {
         mediaRecoverTries++;
