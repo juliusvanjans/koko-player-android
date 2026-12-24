@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.media.MediaDrm;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -36,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -187,12 +189,33 @@ public class MainActivity extends Activity {
             this.ctx = ctx;
         }
 
+        private String getStableHardwareId() {
+            MediaDrm drm = null;
+            try {
+                UUID widevineUuid = new UUID(-0x121074568629b532L, -0x5c37d8232ae2de13L);
+                drm = new MediaDrm(widevineUuid);
+                byte[] idBytes = drm.getPropertyByteArray(MediaDrm.PROPERTY_DEVICE_UNIQUE_ID);
+                if (idBytes != null && idBytes.length > 0) {
+                    StringBuilder hex = new StringBuilder();
+                    for (byte b : idBytes) {
+                        hex.append(String.format("%02X", b));
+                    }
+                    return "WDV|" + hex;
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (drm != null) {
+                    try { drm.release(); } catch (Exception ignored) {}
+                }
+            }
+            return Build.MANUFACTURER + "|" + Build.BRAND + "|" + Build.MODEL + "|" + Build.BOARD + "|" + Build.HARDWARE + "|" + Build.DEVICE;
+        }
+
         @JavascriptInterface
         public String getDeviceInfo() {
             try {
-                String aid = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ANDROID_ID);
-                if (aid == null || aid.isEmpty()) aid = Build.MODEL + "-" + Build.BOARD;
-                String raw = "KOKO-ANDROID|" + aid + "|" + Build.BRAND + "|" + Build.MODEL;
+                String hw = getStableHardwareId();
+                String raw = "KOKO-ANDROID|" + hw + "|" + Build.BRAND + "|" + Build.MODEL;
 
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
                 byte[] digest = md.digest(raw.getBytes(StandardCharsets.UTF_8));

@@ -722,7 +722,7 @@ body {
 }
 
 .panel-categories {
-  width: 260px;
+  width: 205px;
   background: #0d1117;
   border-right: 1px solid var(--border-color);
   display: flex;
@@ -775,7 +775,7 @@ body {
 }
 
 .panel-channels {
-  width: 360px;
+  width: 285px;
   background: var(--bg-surface);
   border-right: 1px solid var(--border-color);
   display: flex;
