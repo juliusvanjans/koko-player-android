@@ -29,10 +29,21 @@
       const liveCard = activeView.querySelector("#card-live");
       if (liveCard && liveCard.offsetParent !== null) return liveCard;
     }
+    if (activeView.id === "modal-movie-detail") {
+      const playBtn = activeView.querySelector("#btn-play-movie");
+      if (playBtn && playBtn.offsetParent !== null) return playBtn;
+    }
+    if (activeView.id === "modal-series-detail") {
+      const epOrTab = activeView.querySelector("#series-episodes-list .tv-focusable, #series-seasons-tabs .tv-focusable");
+      if (epOrTab && epOrTab.offsetParent !== null) return epOrTab;
+    }
     const focusables = Array.from(activeView.querySelectorAll(FOCUS_SELECTOR)).filter(
-      el => el.offsetParent !== null
+      el => el.offsetParent !== null && !el.classList.contains("modal-close")
     );
-    if (focusables.length === 0) return null;
+    if (focusables.length === 0) {
+      const fallback = Array.from(activeView.querySelectorAll(FOCUS_SELECTOR)).filter(el => el.offsetParent !== null);
+      return fallback[0] || null;
+    }
     focusables.sort((a, b) => {
       const ta = parseInt(a.getAttribute("tabindex") || "0", 10);
       const tb = parseInt(b.getAttribute("tabindex") || "0", 10);
