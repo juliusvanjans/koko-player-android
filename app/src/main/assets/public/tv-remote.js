@@ -44,8 +44,18 @@
     return focusables[0];
   }
 
+  function getActiveFocusRoot() {
+    const overlays = Array.from(document.querySelectorAll(".player-overlay, .modal-backdrop")).filter(
+      el => el.style.display !== "none" && el.offsetParent !== null
+    );
+    if (overlays.length > 0) {
+      return overlays[overlays.length - 1];
+    }
+    return document.querySelector(".view-screen.active");
+  }
+
   function syncFocus() {
-    const activeView = document.querySelector(".modal-backdrop[style*='display: flex'], .view-screen.active");
+    const activeView = getActiveFocusRoot();
     if (!activeView) return;
 
     if (currentFocusedElement && activeView.contains(currentFocusedElement) && currentFocusedElement.offsetParent !== null) {
@@ -175,7 +185,12 @@
     }
 
     const currentRect = current.getBoundingClientRect();
-    const activeContainer = current.closest(".modal-backdrop") || current.closest(".view-screen.active") || document.body;
+    const activeContainer = getActiveFocusRoot() || document.body;
+    if (!activeContainer.contains(current)) {
+      const def = pickDefaultFocus(activeContainer);
+      if (def) setFocus(def);
+      return;
+    }
     const candidates = Array.from(activeContainer.querySelectorAll(FOCUS_SELECTOR)).filter(el => {
       if (el === current || el.offsetParent === null) return false;
       const r = el.getBoundingClientRect();
